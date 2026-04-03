@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ai-ticketing-backend
+    env: python
+    buildCommand: pip install -r requirements.txt && python seed_data.py
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: BASE_URL
+        sync: false
