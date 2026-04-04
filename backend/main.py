@@ -1,10 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from apscheduler.schedulers.background import BackgroundScheduler
 from database import engine
 from models import Base
 from routers import tickets, employees, analytics
-import httpx
 import os
 
 Base.metadata.create_all(bind=engine)
@@ -26,17 +24,24 @@ app.include_router(employees.router)
 app.include_router(analytics.router)
 
 
-def run_escalation():
+@app.on_event("startup")
+async def startup_event():
     try:
-        base = os.getenv("BASE_URL", "http://localhost:8000")
-        httpx.post(f"{base}/tickets/escalate-overdue", timeout=10)
-    except Exception:
-        pass
+        from apscheduler.schedulers.background import BackgroundScheduler
+        import httpx
 
+        def run_escalation():
+            try:
+                base = os.getenv("BASE_URL", "http://localhost:8000")
+                httpx.post(f"{base}/tickets/escalate-overdue", timeout=10)
+            except Exception:
+                pass
 
-scheduler = BackgroundScheduler()
-scheduler.add_job(run_escalation, "interval", minutes=30)
-scheduler.start()
+        scheduler = BackgroundScheduler()
+        scheduler.add_job(run_escalation, "interval", minutes=30)
+        scheduler.start()
+    except Exception as e:
+        print(f"Scheduler warning: {e}")
 
 
 @app.get("/")
